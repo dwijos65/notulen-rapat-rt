@@ -1,0 +1,316 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Primitives
+    // -------------------------------------------------------------------------
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isVerifiedUser() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidDateStr(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidTimeStr(val) {
+      return val is string && val.size() == 5 && val.matches('^[0-9]{2}:[0-9]{2}$');
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints
+    // -------------------------------------------------------------------------
+
+    function isValidRTProfileFields(data) {
+      return data.keys().hasAll([
+          'ownerId', 'rtNumber', 'rwNumber', 'neighborhoodName',
+          'kelurahan', 'kecamatan', 'kota', 'chairpersonName',
+          'secretaryName', 'secretariatAddress', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'rtNumber', 'rwNumber', 'neighborhoodName',
+          'kelurahan', 'kecamatan', 'kota', 'chairpersonName',
+          'secretaryName', 'secretariatAddress', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.rtNumber is string && data.rtNumber.size() >= 1 && data.rtNumber.size() <= 20
+        && data.rwNumber is string && data.rwNumber.size() >= 1 && data.rwNumber.size() <= 20
+        && data.neighborhoodName is string && data.neighborhoodName.size() <= 120
+        && data.kelurahan is string && data.kelurahan.size() <= 80
+        && data.kecamatan is string && data.kecamatan.size() <= 80
+        && data.kota is string && data.kota.size() <= 80
+        && data.chairpersonName is string && data.chairpersonName.size() >= 1 && data.chairpersonName.size() <= 100
+        && data.secretaryName is string && data.secretaryName.size() >= 1 && data.secretaryName.size() <= 100
+        && data.secretariatAddress is string && data.secretariatAddress.size() <= 250
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProfileSnapshot(snap) {
+      return snap is map
+        && snap.keys().hasOnly([
+          'rtNumber', 'rwNumber', 'neighborhoodName', 'kelurahan',
+          'kecamatan', 'kota', 'chairpersonName', 'secretaryName', 'secretariatAddress'
+        ])
+        && snap.rtNumber is string && snap.rtNumber.size() >= 1 && snap.rtNumber.size() <= 20
+        && snap.rwNumber is string && snap.rwNumber.size() >= 1 && snap.rwNumber.size() <= 20
+        && snap.neighborhoodName is string && snap.neighborhoodName.size() <= 120
+        && snap.kelurahan is string && snap.kelurahan.size() <= 80
+        && snap.kecamatan is string && snap.kecamatan.size() <= 80
+        && snap.kota is string && snap.kota.size() <= 80
+        && snap.chairpersonName is string && snap.chairpersonName.size() >= 1 && snap.chairpersonName.size() <= 100
+        && snap.secretaryName is string && snap.secretaryName.size() >= 1 && snap.secretaryName.size() <= 100
+        && snap.secretariatAddress is string && snap.secretariatAddress.size() <= 250;
+    }
+
+    function isValidAgendaList(items) {
+      return items is list
+        && items.size() <= 25
+        && (items.size() == 0 || (
+          items[0] is map
+          && items[0].keys().hasOnly(['id', 'timeSlot', 'title', 'speaker', 'mcNotes', 'durationMinutes', 'isDone'])
+          && items[0].title is string && items[0].title.size() >= 1 && items[0].title.size() <= 140
+        ));
+    }
+
+    function isValidMinutesMap(m) {
+      return m is map
+        && m.keys().hasOnly(['openingNotes', 'discussionPoints', 'decisions', 'actionItems'])
+        && m.openingNotes is string && m.openingNotes.size() <= 3000
+        && m.discussionPoints is list && m.discussionPoints.size() <= 30
+        && (m.discussionPoints.size() == 0 || m.discussionPoints[0] is map)
+        && m.decisions is list && m.decisions.size() <= 30
+        && (m.decisions.size() == 0 || (m.decisions[0] is string && m.decisions[0].size() <= 400))
+        && m.actionItems is list && m.actionItems.size() <= 30
+        && (m.actionItems.size() == 0 || m.actionItems[0] is map);
+    }
+
+    function isValidPublicMinutesMap(m) {
+      return m is map
+        && m.keys().hasOnly(['summaryNotes', 'discussionPoints', 'decisions', 'actionItems'])
+        && m.summaryNotes is string && m.summaryNotes.size() <= 3000
+        && m.discussionPoints is list && m.discussionPoints.size() <= 30
+        && (m.discussionPoints.size() == 0 || m.discussionPoints[0] is map)
+        && m.decisions is list && m.decisions.size() <= 30
+        && (m.decisions.size() == 0 || (m.decisions[0] is string && m.decisions[0].size() <= 400))
+        && m.actionItems is list && m.actionItems.size() <= 30
+        && (m.actionItems.size() == 0 || m.actionItems[0] is map);
+    }
+
+    function isValidTreasurerEntry(entry) {
+      return entry is map
+        && entry.keys().hasOnly([
+          'treasurerName', 'openingBalance', 'income',
+          'expense', 'closingBalance', 'notes', 'items'
+        ])
+        && entry.treasurerName is string && entry.treasurerName.size() <= 100
+        && entry.openingBalance >= -1000000000000
+        && entry.income >= 0
+        && entry.expense >= 0
+        && entry.closingBalance >= -1000000000000
+        && entry.notes is string && entry.notes.size() <= 1000
+        && entry.items is list
+        && entry.items.size() <= 20
+        && (entry.items.size() == 0 || entry.items[0] is map);
+    }
+
+    function isValidTreasurerReportsMap(tr) {
+      return tr is map
+        && tr.keys().hasOnly(['umum', 'sosial', 'retribusi', 'inventaris'])
+        && isValidTreasurerEntry(tr.umum)
+        && isValidTreasurerEntry(tr.sosial)
+        && isValidTreasurerEntry(tr.retribusi)
+        && isValidTreasurerEntry(tr.inventaris);
+    }
+
+    function isValidNextMeetingMap(nm) {
+      return nm is map
+        && nm.keys().hasOnly(['hostName', 'hostAddress', 'plannedDate', 'plannedTime', 'plannedAgenda'])
+        && nm.hostName is string && nm.hostName.size() <= 120
+        && nm.hostAddress is string && nm.hostAddress.size() <= 200
+        && nm.plannedDate is string && nm.plannedDate.size() <= 10
+        && nm.plannedTime is string && nm.plannedTime.size() <= 5
+        && nm.plannedAgenda is string && nm.plannedAgenda.size() <= 600;
+    }
+
+    function isValidMeeting(data) {
+      return data.size() == 15
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'meetingDate', 'startTime', 'hostName',
+          'hostAddress', 'status', 'attendanceCount', 'agendaItems',
+          'minutes', 'treasurerReports', 'nextMeeting', 'publishedShareId',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && isValidDateStr(data.meetingDate)
+        && isValidTimeStr(data.startTime)
+        && data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 120
+        && data.hostAddress is string && data.hostAddress.size() <= 200
+        && (data.status == 'scheduled' || data.status == 'in_progress' || data.status == 'completed')
+        && data.attendanceCount >= 0 && data.attendanceCount <= 5000
+        && isValidAgendaList(data.agendaItems)
+        && isValidMinutesMap(data.minutes)
+        && isValidTreasurerReportsMap(data.treasurerReports)
+        && isValidNextMeetingMap(data.nextMeeting)
+        && (data.publishedShareId == '' || isValidId(data.publishedShareId))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublishedReport(data) {
+      return data.size() == 14
+        && data.keys().hasOnly([
+          'ownerId', 'sourceMeetingId', 'profileSnapshot', 'title',
+          'meetingDate', 'startTime', 'hostName', 'hostAddress',
+          'attendanceCount', 'minutes', 'treasurerReports', 'nextMeeting',
+          'publishedAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.sourceMeetingId)
+        && isValidProfileSnapshot(data.profileSnapshot)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && isValidDateStr(data.meetingDate)
+        && isValidTimeStr(data.startTime)
+        && data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 120
+        && data.hostAddress is string && data.hostAddress.size() <= 200
+        && data.attendanceCount >= 0 && data.attendanceCount <= 5000
+        && isValidPublicMinutesMap(data.minutes)
+        && isValidTreasurerReportsMap(data.treasurerReports)
+        && isValidNextMeetingMap(data.nextMeeting)
+        && data.publishedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+
+    match /rt_profiles/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidRTProfileFields(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidRTProfileFields(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'rtNumber', 'rwNumber', 'neighborhoodName', 'kelurahan',
+          'kecamatan', 'kota', 'chairpersonName', 'secretaryName',
+          'secretariatAddress', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() && isValidId(userId) && userId == request.auth.uid;
+    }
+
+    match /meetings/{meetingId} {
+      allow get: if isVerifiedUser()
+        && isValidId(meetingId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(meetingId)
+        && isValidMeeting(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(meetingId)
+        && isValidMeeting(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().status != 'completed'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'meetingDate', 'startTime', 'hostName', 'hostAddress',
+              'status', 'attendanceCount', 'agendaItems', 'minutes',
+              'treasurerReports', 'nextMeeting', 'publishedShareId', 'updatedAt'
+            ])
+          )
+          ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['publishedShareId', 'updatedAt'])
+          ||
+          (
+            existing().status == 'completed'
+            && incoming().status == 'in_progress'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(meetingId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /published_reports/{shareId} {
+      allow get: if isValidId(shareId);
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(shareId)
+        && isValidPublishedReport(incoming())
+        && incoming().publishedAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/meetings/$(incoming().sourceMeetingId))
+        && get(/databases/$(database)/documents/meetings/$(incoming().sourceMeetingId)).data.ownerId == request.auth.uid;
+
+      allow update: if isVerifiedUser()
+        && isValidId(shareId)
+        && isValidPublishedReport(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().sourceMeetingId == existing().sourceMeetingId
+        && incoming().publishedAt == existing().publishedAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'profileSnapshot', 'title', 'meetingDate', 'startTime',
+          'hostName', 'hostAddress', 'attendanceCount', 'minutes',
+          'treasurerReports', 'nextMeeting', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(shareId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

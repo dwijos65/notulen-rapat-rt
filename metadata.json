@@ -1,0 +1,6 @@
+{
+  "name": "Buku Rapat RT",
+  "description": "Aplikasi sekretaris RT untuk mengelola jadwal acara MC, notulen pertemuan, laporan keuangan empat bendahara, cetak PDF resmi, dan tautan baca warga.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

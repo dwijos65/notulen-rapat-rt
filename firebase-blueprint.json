@@ -1,0 +1,303 @@
+{
+  "entities": {
+    "RTProfile": {
+      "title": "RTProfile",
+      "description": "Identitas RT dan kop surat resmi untuk sekretaris.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "UID sekretaris pemilik profil RT."
+        },
+        "rtNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Nomor RT, misalnya 004."
+        },
+        "rwNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Nomor RW, misalnya 009."
+        },
+        "neighborhoodName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nama perumahan, kampung, atau lingkungan."
+        },
+        "kelurahan": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Nama kelurahan atau desa."
+        },
+        "kecamatan": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Nama kecamatan."
+        },
+        "kota": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Nama kota atau kabupaten."
+        },
+        "chairpersonName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Nama Ketua RT."
+        },
+        "secretaryName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Nama Sekretaris RT."
+        },
+        "secretariatAddress": {
+          "type": "string",
+          "maxLength": 250,
+          "description": "Alamat sekretariat atau balai warga RT."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan dokumen."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir."
+        }
+      },
+      "required": [
+        "ownerId",
+        "rtNumber",
+        "rwNumber",
+        "chairpersonName",
+        "secretaryName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Meeting": {
+      "title": "Meeting",
+      "description": "Dokumen rapat warga bulanan berisi susunan acara MC, notulen, laporan keuangan 4 bendahara, dan jadwal tuan rumah bulan berikutnya.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "UID sekretaris pemilik catatan rapat."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Judul rapat warga."
+        },
+        "meetingDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Tanggal pelaksanaan rapat (YYYY-MM-DD)."
+        },
+        "startTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-9]{2}:[0-9]{2}$",
+          "description": "Jam mulai rapat (HH:MM)."
+        },
+        "hostName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Nama tuan rumah pertemuan saat ini."
+        },
+        "hostAddress": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Alamat atau blok rumah tuan rumah."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["scheduled", "in_progress", "completed"],
+          "description": "Status rapat: scheduled, in_progress, atau completed."
+        },
+        "attendanceCount": {
+          "type": "number",
+          "description": "Jumlah warga yang hadir."
+        },
+        "agendaItems": {
+          "type": "array",
+          "description": "Daftar susunan acara dan panduan MC (maksimal 25 sesi)."
+        },
+        "minutes": {
+          "type": "object",
+          "description": "Isi notulen pertemuan: catatan pembuka MC, poin diskusi, keputusan, dan tindak lanjut."
+        },
+        "treasurerReports": {
+          "type": "object",
+          "description": "Laporan keuangan empat bendahara: umum, sosial, retribusi, dan inventaris."
+        },
+        "nextMeeting": {
+          "type": "object",
+          "description": "Rencana pertemuan bulan berikutnya: nama tuan rumah, alamat, tanggal, jam, dan agenda."
+        },
+        "publishedShareId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "ID tautan publik laporan warga jika sudah diterbitkan."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan rapat."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "meetingDate",
+        "startTime",
+        "hostName",
+        "status",
+        "attendanceCount",
+        "agendaItems",
+        "minutes",
+        "treasurerReports",
+        "nextMeeting",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublishedReport": {
+      "title": "PublishedReport",
+      "description": "Salinan publik baca-saja untuk warga yang dibagikan lewat tautan unik tanpa memerlukan login.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "UID sekretaris penerbit laporan."
+        },
+        "sourceMeetingId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "ID rapat sumber di koleksi meetings."
+        },
+        "profileSnapshot": {
+          "type": "object",
+          "description": "Salinan kop surat dan nama pengurus RT saat laporan diterbitkan."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Judul laporan rapat warga."
+        },
+        "meetingDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Tanggal rapat."
+        },
+        "startTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-9]{2}:[0-9]{2}$",
+          "description": "Jam mulai rapat."
+        },
+        "hostName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Tuan rumah rapat."
+        },
+        "hostAddress": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Alamat tuan rumah rapat."
+        },
+        "attendanceCount": {
+          "type": "number",
+          "description": "Jumlah warga hadir."
+        },
+        "minutes": {
+          "type": "object",
+          "description": "Ringkasan notulen, keputusan, dan tindak lanjut untuk warga."
+        },
+        "treasurerReports": {
+          "type": "object",
+          "description": "Laporan kas 4 bendahara (umum, sosial, retribusi, inventaris)."
+        },
+        "nextMeeting": {
+          "type": "object",
+          "description": "Informasi tuan rumah dan tanggal rapat bulan berikutnya."
+        },
+        "publishedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu penerbitan awal."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan laporan publik."
+        }
+      },
+      "required": [
+        "ownerId",
+        "sourceMeetingId",
+        "profileSnapshot",
+        "title",
+        "meetingDate",
+        "startTime",
+        "hostName",
+        "attendanceCount",
+        "minutes",
+        "treasurerReports",
+        "nextMeeting",
+        "publishedAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/rt_profiles/{userId}": {
+      "schema": {
+        "$ref": "#/entities/RTProfile"
+      },
+      "description": "Profil RT dan pengaturan kop surat milik masing-masing sekretaris."
+    },
+    "/meetings/{meetingId}": {
+      "schema": {
+        "$ref": "#/entities/Meeting"
+      },
+      "description": "Catatan rapat lengkap (MC, notulen, 4 bendahara, tuan rumah berikutnya) yang hanya dapat diakses sekretaris pemilik."
+    },
+    "/published_reports/{shareId}": {
+      "schema": {
+        "$ref": "#/entities/PublishedReport"
+      },
+      "description": "Salinan laporan baca-saja dengan ID unik acak agar dapat dibaca warga via tautan tanpa perlu login."
+    }
+  }
+}
