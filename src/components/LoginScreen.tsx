@@ -14,11 +14,27 @@ export function LoginScreen() {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Gagal masuk dengan Google.';
-      if (msg.includes('popup-closed-by-user')) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code || '')
+          : '';
+      const msg = error instanceof Error ? error.message : String(error);
+      if (code === 'auth/popup-closed-by-user' || msg.includes('popup-closed-by-user')) {
         setErrorMsg('Jendela masuk Google ditutup sebelum selesai.');
+      } else if (
+        code === 'auth/unauthorized-domain' ||
+        msg.includes('unauthorized-domain')
+      ) {
+        const host = window.location.hostname;
+        setErrorMsg(
+          `Domain "${host}" belum didaftarkan di Firebase Authentication > Settings > Authorized domains.`
+        );
+      } else if (code === 'auth/popup-blocked' || msg.includes('popup-blocked')) {
+        setErrorMsg(
+          'Popup login diblokir oleh browser. Izinkan popup untuk situs ini lalu coba lagi.'
+        );
       } else {
-        setErrorMsg('Gagal masuk. Silakan coba lagi beberapa saat lagi.');
+        setErrorMsg(`Gagal masuk${code ? ` (${code})` : ''}: ${msg}`);
       }
     } finally {
       setLoading(false);
